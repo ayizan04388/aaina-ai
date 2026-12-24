@@ -1,7 +1,9 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field
@@ -34,6 +36,11 @@ app.include_router(auth_router)
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).parent / "page.html")
 
 
 @app.get("/health")
