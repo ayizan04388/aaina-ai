@@ -45,3 +45,11 @@ def init_db():
         db.execute(
             "CREATE INDEX IF NOT EXISTS idx_messages_user ON messages (user_id, id)"
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS notes (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
