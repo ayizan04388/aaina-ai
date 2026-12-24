@@ -4602,9 +4602,10 @@ $("back").onclick = () => { act("hello", {look: null, peek: false}); $("account"
 const accountProblems = {
   0: "Can't reach the server. Check that it is running, then try again.",
   401: "That username and password don't match.",
+  403: "New accounts are closed right now.",
   409: "That username is taken. Choose another one.",
   422: "Check the username and password rules, then try again.",
-  429: "Too many wrong attempts. Try again in 5 minutes."
+  429: "Too many attempts. Wait a few minutes, then try again."
 };
 $("account").onsubmit = async e => {
   e.preventDefault();
@@ -4713,7 +4714,7 @@ async function send(text) {
   else if (r.status === 401) { toWelcome(); openForm("login"); $("problem").textContent = "Your login has ended. Log in again to continue."; }
   else {
     mine.remove(); act("sad"); settle(2600);
-    bubble("model", r.status ? "No reply from Gemini. Wait a minute, then send it again." : "Can't reach the server. Check that it is running, then send it again.").classList.add("failed");
+    bubble("model", r.status === 429 ? "You're sending messages too fast. Wait a minute, then send it again." : r.status ? "No reply from Gemini. Wait a minute, then send it again." : "Can't reach the server. Check that it is running, then send it again.").classList.add("failed");
     if (!$("message").value) $("message").value = text;
   }
   $("message").focus();
