@@ -33,3 +33,15 @@ def init_db():
                 expires_at INTEGER NOT NULL
             )"""
         )
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                role TEXT NOT NULL CHECK (role IN ('user', 'model')),
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_messages_user ON messages (user_id, id)"
+        )
