@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import html
 import os
 import re
 from pathlib import Path
@@ -11,9 +12,9 @@ from google.genai import errors, types
 from pydantic import BaseModel, Field
 
 from app import config
+from app.auth import current_user
 from app.auth import router as auth_router
-from app.db import get_db, init_db
-from app.deps import current_user
+from app.db import count_up, get_db, init_db, now_text
 from app.limits import Limiter
 from app.tools import TOOLS, run_tool
 
@@ -42,12 +43,16 @@ app = FastAPI(
 )
 app.include_router(auth_router)
 
-PAGE = (Path(__file__).parent / "page.html").read_text(encoding="utf-8")
+HERE = Path(__file__).parent
+PAGE = (HERE / "page.html").read_text(encoding="utf-8")
+PRIVACY = (HERE / "privacy.html").read_text(encoding="utf-8").replace(
+    "{{CONTACT}}", html.escape(config.CONTACT_EMAIL or "the site owner")
+)
 
 
 def _hashes(tag):
-    # browser sirf wahi script/style chalayega jo hamare page mein hai
-    for text in re.findall(rf"<{tag}>(.*?)</{tag}>", PAGE, re.S):
+    # browser sirf wahi script/style chalayega jo hamare pages mein hai
+    for text in re.findall(rf"<{tag}>(.*?)</{tag}>", PAGE + PRIVACY, re.S):
         digest = base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
         yield f"'sha256-{digest}'"
 
@@ -91,15 +96,48 @@ def home():
     return HTMLResponse(PAGE, headers={"Content-Security-Policy": PAGE_CSP})
 
 
+@app.get("/privacy", include_in_schema=False)
+def privacy():
+    return HTMLResponse(PRIVACY, headers={"Content-Security-Policy": PAGE_CSP})
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+def demo_left(db, user) -> int:
+    row = db.execute(
+        "SELECT COALESCE(SUM(total), 0) AS total FROM usage_counts WHERE name = ?",
+        (f"user:{user['id']}",),
+    ).fetchone()
+    return max(0, config.DEMO_MESSAGES - int(row["total"]))
+
+
+@app.get("/me")
+def me(user: dict = Depends(current_user)):
+    if not user["is_demo"]:
+        return {"email": user["email"], "demo": False}
+    with get_db() as db:
+        return {"email": None, "demo": True, "left": demo_left(db, user)}
+
+
+def spend_message(user):
+    """Gemini ko bhejne se pehle sab hadd check karta hai."""
+    with get_db() as db:
+        if user["is_demo"] and demo_left(db, user) == 0:
+            raise HTTPException(403, "Demo ke message khatam ho gaye")
+        if count_up(db, f"user:{user['id']}") > config.DAILY_CHATS_PER_USER:
+            raise HTTPException(429, "Aaj ki aapki limit poori ho gayi")
+        if count_up(db, "chat") > config.DAILY_CHATS:
+            raise HTTPException(503, "Aaj ki limit poori ho gayi, kal try karein")
 
 
 @app.post("/chat")
 def chat(body: ChatIn, user: dict = Depends(current_user)):
     if not chat_limit.allow(user["id"]):
         raise HTTPException(429, "Bahut zyada message, ek minute baad try karein")
+    spend_message(user)
 
     with get_db() as db:
         rows = db.execute(
@@ -143,11 +181,13 @@ def chat(body: ChatIn, user: dict = Depends(current_user)):
         raise HTTPException(502, "AI ne khali jawab diya, dobara try karein")
 
     with get_db() as db:
-        db.executemany(
-            "INSERT INTO messages (user_id, role, content) VALUES (?, ?, ?)",
-            [(user["id"], "user", body.message), (user["id"], "model", reply)],
-        )
-    return {"reply": reply}
+        for role, content in (("user", body.message), ("model", reply)):
+            db.execute(
+                "INSERT INTO messages (user_id, role, content, created_at) VALUES (?, ?, ?, ?)",
+                (user["id"], role, content, now_text()),
+            )
+        left = demo_left(db, user) if user["is_demo"] else None
+    return {"reply": reply, "left": left}
 
 
 @app.get("/history")

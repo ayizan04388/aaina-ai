@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from google.genai import types
 
-from app.db import get_db
+from app.db import get_db, now_text
 
 IST = timezone(timedelta(hours=5, minutes=30))
 MAX_NOTES = 200
@@ -55,13 +55,14 @@ def add_note(user_id, content):
         raise ValueError("note 1 se 1000 characters ka hona chahiye")
     with get_db() as db:
         count = db.execute(
-            "SELECT COUNT(*) FROM notes WHERE user_id = ?", (user_id,)
-        ).fetchone()[0]
+            "SELECT COUNT(*) AS total FROM notes WHERE user_id = ?", (user_id,)
+        ).fetchone()["total"]
         if count >= MAX_NOTES:
             raise ValueError("notes ki limit poori ho gayi hai")
         note_id = db.execute(
-            "INSERT INTO notes (user_id, content) VALUES (?, ?)", (user_id, content)
-        ).lastrowid
+            "INSERT INTO notes (user_id, content, created_at) VALUES (?, ?, ?) RETURNING id",
+            (user_id, content, now_text()),
+        ).fetchone()["id"]
     return {"saved_note_id": note_id}
 
 

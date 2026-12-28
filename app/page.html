@@ -40,6 +40,12 @@ button{cursor:pointer}
 form.account{max-width:24rem}
 .account h2{font:400 2rem/1.2 Rozha,serif;margin:0 0 1rem}
 .account label{display:block;font-weight:600;margin-bottom:1rem}
+.account .tick{display:flex;gap:.7rem;align-items:flex-start;font-weight:400}
+.account .tick input{flex:none;width:22px;min-height:22px;height:22px;margin:.15rem 0 0;accent-color:var(--candle)}
+.small,.note{color:var(--mist);font-size:.95rem;max-width:32rem}.note{margin:0 0 1rem}.note:empty{display:none}
+a{color:var(--candle);text-underline-offset:3px}
+.account .wide{display:block;margin:.25rem 0 0}
+#demo-problem{margin:.75rem 0 0}
 .account input{display:block;width:100%;margin-top:.25rem;padding:.65rem .8rem;background:var(--deep);border:1px solid #6d7fae;border-radius:4px;font-weight:400;min-height:48px}
 .field{margin-bottom:1rem}.field label{margin:0}
 .secret{position:relative}.secret input{padding-right:5rem}
@@ -86,6 +92,10 @@ dialog{background:var(--slate);color:var(--silver);border:1px solid var(--line);
 dialog::backdrop{background:#070d24cc}
 dialog h2{font:400 1.6rem/1.2 Rozha,serif;margin:0 0 .5rem}
 dialog p{margin:0 0 1.25rem}
+#erase{margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line)}#erase h3{margin:0 0 .25rem;font-size:1.1rem}#erase p{margin-bottom:.75rem}
+#erase input{display:block;width:100%;margin-top:.25rem;padding:.6rem .8rem;background:var(--deep);border:1px solid #6d7fae;border-radius:4px;min-height:48px}
+.danger{border-color:var(--alert);color:var(--alert)}
+#left{margin:0;color:var(--candle);font-size:.95rem;white-space:nowrap}
 @media(max-width:760px){
  #welcome{grid-template-columns:1fr;grid-template-rows:46svh auto}
  body{background:radial-gradient(ellipse 90% 40% at 50% 25%,#1d2c5c,var(--night) 75%) fixed var(--night)}
@@ -95,7 +105,7 @@ dialog p{margin:0 0 1.25rem}
  .words{grid-row:2}
  .words{justify-content:flex-start;padding-top:.5rem}
  .mark{font-size:3.75rem}
- .bar{gap:.5rem}.bar .quiet{padding:.35rem .6rem;font-size:.95rem}
+ .bar{gap:.5rem}.bar h1{font-size:1.35rem}#left{font-size:.85rem;white-space:normal;line-height:1.15;max-width:5.5rem}.bar .quiet{padding:.35rem .6rem;font-size:.95rem}
  .lead{font-size:1.15rem;margin-bottom:1.25rem}
 }
 @media(prefers-reduced-motion:reduce){.waiting .pane,.fresh{animation:none}.msg,.waiting,.empty button{transform:none}}
@@ -111,23 +121,29 @@ dialog p{margin:0 0 1.25rem}
       <h1 class="mark">Aaina<span lang="hi">आईना</span></h1>
       <p class="lead">A personal assistant that remembers your chats, keeps your notes and answers in your language.</p>
       <div class="actions">
-        <button class="primary" type="button" data-open="register">Create account</button>
+        <button class="primary" type="button" id="demo">Try the demo</button>
+        <button class="quiet" type="button" data-open="register">Create account</button>
         <button class="quiet" type="button" data-open="login">Log in</button>
       </div>
+      <p class="problem" id="demo-problem" role="alert"></p>
+      <p class="small">The demo needs no account and is deleted when it ends. Aaina is for people aged 18 or over. Read the <a href="/privacy">privacy notice</a>.</p>
     </div>
     <form class="account" id="account" hidden>
       <h2 id="account-title">Log in</h2>
-      <label>Username
-        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscore only">
-        <span class="hint" data-new>3 to 30 letters, numbers or underscores</span>
-      </label>
-      <div class="field"><label for="password">Password</label>
-        <div class="secret"><input id="password" name="password" type="password" required maxlength="128"><button id="show" type="button" aria-pressed="false" aria-controls="password">Show</button></div>
-        <span class="hint" data-new>At least 10 characters</span>
-      </div>
+      <p class="note" id="account-note"></p>
+      <div class="field" data-in="login register forgot"><label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254"></div>
+      <div class="field" data-in="code reset"><label for="code">6-digit code</label>
+        <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" title="The 6 digits from the email"></div>
+      <div class="field" data-in="login register reset"><label for="password" id="password-label">Password</label>
+        <div class="secret"><input id="password" name="password" type="password" maxlength="128"><button id="show" type="button" aria-pressed="false" aria-controls="password">Show</button></div>
+        <span class="hint" data-in="register reset">At least 10 characters</span></div>
+      <label class="tick" data-in="register"><input id="adult" type="checkbox"><span>I'm 18 or older and I agree to the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a></span></label>
       <p class="problem" id="problem" role="alert"></p>
       <button class="primary" id="account-go">Log in</button>
       <button class="back" id="back" type="button">Go back</button>
+      <button class="back wide" id="forgot" type="button" data-in="login">Forgot password?</button>
+      <button class="back wide" id="again" type="button" data-in="code reset">Send a new code</button>
     </form>
   </section>
 </main>
@@ -136,8 +152,9 @@ dialog p{margin:0 0 1.25rem}
   <header class="bar">
     <span class="pane" aria-hidden="true"></span>
     <h1>Aaina</h1>
+    <p id="left" role="status"></p>
     <button class="quiet" id="clear" type="button">Delete chat</button>
-    <button class="quiet" id="logout" type="button">Log out</button>
+    <button class="quiet" id="mine" type="button">Account</button>
   </header>
   <main id="log" tabindex="0" aria-label="Conversation"><div class="lane" id="lane" aria-live="polite"></div></main>
   <footer class="write">
@@ -148,6 +165,23 @@ dialog p{margin:0 0 1.25rem}
     <p>Messages are sent to Google Gemini for a reply. Don't share passwords, OTPs or bank details.</p>
   </footer>
 </div>
+
+<dialog id="account-box">
+  <h2>Your account</h2>
+  <p id="who"></p>
+  <div class="actions">
+    <button class="primary" id="logout" type="button">Log out</button>
+    <button class="quiet" id="close-box" type="button">Close</button>
+  </div>
+  <form id="erase">
+    <h3>Delete account</h3>
+    <p>Your account, chats and notes will be removed for good.</p>
+    <div class="field" id="erase-field"><label for="erase-password">Your password</label>
+      <input id="erase-password" type="password" autocomplete="current-password" maxlength="128"></div>
+    <p class="problem" id="erase-problem" role="alert"></p>
+    <button class="quiet danger">Delete account</button>
+  </form>
+</dialog>
 
 <dialog id="confirm">
   <h2>Delete this chat?</h2>
@@ -4556,21 +4590,37 @@ async function api(method, path, body) {
 }
 
 /* ---------- account ---------- */
-let mode = "login";
+let mode = "login", mail = "", pass = "";
+const views = {
+  login: ["Log in", "Log in"],
+  register: ["Create account", "Send code"],
+  code: ["Check your email", "Create account"],
+  forgot: ["Forgot password", "Send code"],
+  reset: ["Set a new password", "Save password"]
+};
 function openForm(next) {
   mode = next;
-  const label = mode === "login" ? "Log in" : "Create account";
   $("intro").hidden = true;
   $("account").hidden = false;
-  $("account-title").textContent = $("account-go").textContent = label;
-  document.querySelectorAll("[data-new]").forEach(e => e.hidden = mode === "login");
+  $("account-title").textContent = views[mode][0];
+  $("account-go").textContent = views[mode][1];
+  document.querySelectorAll("[data-in]").forEach(e => {
+    const on = e.dataset.in.split(" ").includes(mode);
+    e.hidden = !on;
+    e.querySelectorAll("input").forEach(i => { i.required = on; i.disabled = !on; });
+  });
   $("password").minLength = mode === "login" ? 0 : 10;
   $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
+  $("password-label").textContent = mode === "reset" ? "New password" : "Password";
+  $("account-note").textContent = mode === "code" || mode === "reset"
+    ? `If ${mail} can be used, a 6-digit code is on its way. It works for 10 minutes. Check the spam folder too.` : "";
   $("problem").textContent = "";
+  $("code").value = "";
   hidePassword();
-  $("username").focus();
+  $(mode === "code" || mode === "reset" ? "code" : "email").focus();
 }
 document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openForm(b.dataset.open));
+
 /* the peacock follows the form */
 const act = (mood, o) => mirror.bird?.set(mood, o);
 const ruler = document.createElement("canvas").getContext("2d");
@@ -4585,7 +4635,7 @@ function hidePassword() {
   $("password").type = "password"; $("show").textContent = "Show"; $("show").setAttribute("aria-pressed", "false");
   act(mirror.bird?.state.mood || "calm", {peek: false});
 }
-$("username").onfocus = $("username").oninput = () => act("calm", {look: caret($("username"))});
+for (const id of ["email", "code"]) $(id).onfocus = $(id).oninput = () => act("calm", {look: caret($(id))});
 $("password").onfocus = $("password").oninput = () => act("hide", {look: caret($("password"))});
 $("account").addEventListener("focusout", () => setTimeout(() => {
   if (!$("account").contains(document.activeElement) && mirror.bird?.state.mood === "hide") act("calm", {look: null});
@@ -4597,36 +4647,69 @@ $("show").onclick = () => {
   $("show").setAttribute("aria-pressed", seen);
   act("hide", {peek: seen, look: caret($("password"))});
 };
-$("back").onclick = () => { act("hello", {look: null, peek: false}); $("account").hidden = true; $("account").reset(); $("intro").hidden = false; };
+$("back").onclick = () => {
+  if (mode === "code") { openForm("register"); return; }
+  if (mode === "reset" || mode === "forgot") { openForm("login"); return; }
+  act("hello", {look: null, peek: false}); pass = ""; $("account").hidden = true; $("account").reset(); $("intro").hidden = false; };
 
 const accountProblems = {
-  0: "Can't reach the server. Check that it is running, then try again.",
-  401: "That username and password don't match.",
-  403: "New accounts are closed right now.",
-  409: "That username is taken. Choose another one.",
-  422: "Check the username and password rules, then try again.",
-  429: "Too many attempts. Wait a few minutes, then try again."
+  0: "Can't reach the server. Wait a minute, then try again.",
+  400: "That code is wrong or has expired. Check it, or send a new one.",
+  401: "That email and password don't match.",
+  403: "This is closed right now.",
+  422: "Check the email and the password length, then try again.",
+  423: "Five wrong tries. Login opens again in 3 hours, or use Forgot password to get in now.",
+  429: "Too many attempts. Wait a few minutes, then try again.",
+  503: "The email couldn't be sent. Try the demo, or come back later."
 };
-$("account").onsubmit = async e => {
-  e.preventDefault();
-  const body = {username: $("username").value.trim(), password: $("password").value};
-  $("account-go").disabled = true;
-  hidePassword(); act("calm", {look: null});
-  $("problem").textContent = "";
-  let r = {status: 201};
-  if (mode === "register") r = await api("POST", "/register", body);
-  if (r.status === 201) r = await api("POST", "/login", body);
-  $("account-go").disabled = false;
-  if (r.status !== 200) {
-    $("problem").textContent = accountProblems[r.status] || "The server had a problem. Try again.";
-    act("sad", {look: null});
-    return;
-  }
+const explain = status => accountProblems[status] || "The server had a problem. Try again.";
+
+async function enter() {
   act("joy", {look: null});
   $("account-go").textContent = "Welcome in";
   await new Promise(done => setTimeout(done, 1900));
   await start();
-  $("account").reset();
+  $("account").reset(); pass = "";
+}
+$("account").onsubmit = async e => {
+  e.preventDefault();
+  if (mode === "login" || mode === "register" || mode === "forgot") mail = $("email").value.trim();
+  if (mode !== "code" && mode !== "forgot") pass = $("password").value;
+  const code = $("code").value, was = mode;
+  const calls = {
+    login: ["/login", {email: mail, password: pass}],
+    register: ["/signup", {email: mail, adult: $("adult").checked}],
+    code: ["/signup/verify", {email: mail, code, password: pass}],
+    forgot: ["/password/forgot", {email: mail}],
+    reset: ["/password/reset", {email: mail, code, password: pass}]
+  };
+  $("account-go").disabled = true;
+  hidePassword(); act("calm", {look: null});
+  $("problem").textContent = "";
+  const r = await api("POST", ...calls[was]);
+  if (r.status >= 200 && r.status < 300) {
+    if (was === "register") openForm("code");
+    else if (was === "forgot") openForm("reset");
+    else await enter();
+  } else {
+    $("problem").textContent = explain(r.status);
+    act("sad", {look: null});
+  }
+  $("account-go").disabled = false;
+};
+$("forgot").onclick = () => openForm("forgot");
+$("again").onclick = async () => {
+  $("again").disabled = true;
+  const r = mode === "code" ? await api("POST", "/signup", {email: mail, adult: true}) : await api("POST", "/password/forgot", {email: mail});
+  $("problem").textContent = r.status === 200 ? "A new code is on its way. Use the newest email." : r.status === 429 ? "Wait a minute before asking for another code." : explain(r.status);
+  $("again").disabled = false;
+};
+$("demo").onclick = async () => {
+  $("demo").disabled = true; $("demo-problem").textContent = "";
+  const r = await api("POST", "/demo");
+  if (r.status === 201) { act("joy"); await new Promise(done => setTimeout(done, 1300)); await start(); }
+  else { $("demo-problem").textContent = r.status === 403 ? "The demo is closed right now." : explain(r.status); act("sad"); }
+  $("demo").disabled = false;
 };
 
 /* ---------- chat ---------- */
@@ -4679,7 +4762,14 @@ function toWelcome() {
   act("hello", {look: null, peek: false});
   mirror.start(60);
 }
+let user = null;
+function showLeft(n) {
+  $("left").textContent = user.demo ? `${n} demo message${n === 1 ? "" : "s"} left` : "";
+}
 async function start() {
+  const who = await api("GET", "/me");
+  if (who.status !== 200) { toWelcome(); return; }
+  user = who.data; showLeft(user.left);
   const r = await api("GET", "/history");
   if (r.status !== 200) { toWelcome(); return; }
   document.body.classList.add("chatting");
@@ -4693,6 +4783,11 @@ async function start() {
   $("message").focus();
 }
 
+const chatProblems = {
+  403: "Your demo messages are used up. Create a free account from the start page to keep chatting.",
+  429: "That's too many messages for now. Wait a minute and try again. Each account also has a daily limit.",
+  503: "Aaina has reached today's free limit. Come back tomorrow."
+};
 let busy = false;
 async function send(text) {
   text = text.trim();
@@ -4710,11 +4805,11 @@ async function send(text) {
   const r = await api("POST", "/chat", {message: text});
   wait.remove();
   busy = false; $("send").disabled = false;
-  if (r.status === 200) { bubble("model", r.data.reply, new Date()); act("glad"); settle(2200); }
+  if (r.status === 200) { bubble("model", r.data.reply, new Date()); act("glad"); settle(2200); if (user.demo) showLeft(r.data.left); }
   else if (r.status === 401) { toWelcome(); openForm("login"); $("problem").textContent = "Your login has ended. Log in again to continue."; }
   else {
     mine.remove(); act("sad"); settle(2600);
-    bubble("model", r.status === 429 ? "You're sending messages too fast. Wait a minute, then send it again." : r.status ? "No reply from Gemini. Wait a minute, then send it again." : "Can't reach the server. Check that it is running, then send it again.").classList.add("failed");
+    bubble("model", chatProblems[r.status] || (r.status ? "No reply from Gemini. Wait a minute, then send it again." : "Can't reach the server. Wait a minute, then send it again.")).classList.add("failed");
     if (!$("message").value) $("message").value = text;
   }
   $("message").focus();
@@ -4724,7 +4819,20 @@ function grow() { box.style.height = "auto"; box.style.height = box.scrollHeight
 box.oninput = () => { grow(); if (!busy) act("calm", {look: caret(box)}); };
 box.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("write").requestSubmit(); } };
 $("write").onsubmit = e => { e.preventDefault(); if (busy) return; const t = box.value; box.value = ""; grow(); send(t); };
+$("mine").onclick = () => {
+  $("who").textContent = user.demo ? "You're using the demo. This chat is deleted when you log out." : `Logged in as ${user.email}`;
+  $("erase").hidden = user.demo; $("erase").reset(); $("erase-problem").textContent = "";
+  $("account-box").showModal();
+};
+$("close-box").onclick = () => $("account-box").close();
+$("erase").onsubmit = async e => {
+  e.preventDefault();
+  const r = await api("POST", "/account/delete", {password: $("erase-password").value});
+  if (r.status === 200) { $("account-box").close(); toWelcome(); }
+  else $("erase-problem").textContent = r.status === 403 ? "That password is wrong." : r.status === 423 ? "Five wrong tries. Try again in 3 hours." : explain(r.status);
+};
 $("logout").onclick = async () => {
+  $("account-box").close();
   const r = await api("POST", "/logout");
   if (r.status === 200) toWelcome();
   else bubble("model", "Couldn't log out because the server didn't answer. Try again.").classList.add("failed");
